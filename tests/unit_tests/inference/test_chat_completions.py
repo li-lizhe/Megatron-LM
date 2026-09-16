@@ -121,18 +121,20 @@ async def test_n_choices_serialize_shared_media_once():
             wire = serialize_multimodal_data(multi_modal_data)
             self.serialized_media.append(wire)
             request_id = len(self.serialized_media)
+            result = {
+                "uid": f"choice-{request_id}",
+                "status": "COMPLETED",
+                "generated_tokens": [request_id],
+                "prompt_length": len(prompt_tokens),
+                "num_cached_tokens": 0,
+                "sampling_params": sampling_params.serialize(),
+                "routing_indices": None,
+            }
+            if sampling_params.return_prompt_tokens:
+                result["prompt_tokens"] = prompt_tokens
+                result["compact_prompt_tokens"] = prompt_tokens
             future = asyncio.get_running_loop().create_future()
-            future.set_result(
-                {
-                    "uid": f"choice-{request_id}",
-                    "status": "COMPLETED",
-                    "generated_tokens": [request_id],
-                    "prompt_length": len(prompt_tokens),
-                    "num_cached_tokens": 0,
-                    "sampling_params": sampling_params.serialize(),
-                    "routing_indices": None,
-                }
-            )
+            future.set_result(result)
             return request_id, future
 
         def abort_request(self, _request_id):

@@ -333,7 +333,7 @@ async def test_repeated_media_hits_vision_cache_and_coordinator_affinity(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("wrapper_cls", [VLMInferenceWrapper, NemotronOmniInferenceWrapper])
 @pytest.mark.parametrize("modality", ["image", "video"])
-async def test_completions_multimodal_entrypoint_with_toy_model(
+async def test_completions_batched_prompts_serialize_shared_media_once(
     wrapper_cls, modality, toy_media_preprocessing
 ):
     quart = pytest.importorskip("quart")
@@ -365,7 +365,7 @@ async def test_completions_multimodal_entrypoint_with_toy_model(
     assert response.status_code == 200
     payload = await response.get_json()
     assert len(payload["choices"]) == 2
-    assert payload["choices"][0]["text"] == "7 8"
+    assert [choice["text"] for choice in payload["choices"]] == ["7 8", "7 8"]
     assert compute_key.call_count == 1
     assert service.last_request.compact_prompt_tokens.tolist() == _PROMPT_TOKENS
     assert service.last_wire_data[modality] == [_MEDIA_BYTES]
