@@ -131,6 +131,25 @@ def is_float8tensor(tensor: torch.Tensor) -> bool:
     return HAVE_TE_FP8_TENSOR_CLASS and _is_instance_or_param_data(tensor, FP8_TENSOR_CLASS)
 
 
+def is_delayed_scaling_fp8tensor(tensor: torch.Tensor) -> bool:
+    """Check if a tensor is a Transformer Engine FP8 tensor quantized with delayed scaling.
+
+    Delayed scaling is the only recipe whose scaling factor does not come from the values being
+    quantized: it comes from the module's fp8 metadata (amax history), which a checkpoint load
+    restores only in ``load_state_dict``. All other recipes (current scaling, MXFP8, blockwise FP8,
+    NVFP4) derive their scales from the values passed to ``copy_``.
+    """
+    if not is_float8tensor(tensor):
+        return False
+    if not is_te_min_version("2.0"):
+        # TE1.x only supports delayed scaling.
+        return True
+    from transformer_engine.pytorch.tensor.float8_tensor import Float8Quantizer
+
+    quantizer = getattr(_unwrap_parameter_data(tensor), "_quantizer", None)
+    return isinstance(quantizer, Float8Quantizer)
+
+
 def is_mxfp8tensor(tensor: torch.Tensor) -> bool:
     """Check if a tensor is a Transformer Engine MXFP8Tensor"""
     return HAVE_TE_MXFP8TENSOR and _is_instance_or_param_data(tensor, MXFP8Tensor)
